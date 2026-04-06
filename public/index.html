@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FCM 테스트</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <div class="title-block">
+          <p class="eyebrow">FCM 테스트</p>
+          <h1>토큰 / 토픽 전송</h1>
+        </div>
+
+        <div class="status-block">
+          <div class="status-row">
+            <div id="statusPill" class="status-pill pending">확인 중</div>
+          </div>
+          <p id="statusHeadline" class="status-headline" hidden></p>
+          <p id="statusDetail" class="status-detail">로컬 서버 연결 상태를 확인하고 있습니다.</p>
+        </div>
+      </header>
+
+      <section class="workspace-grid">
+        <form id="sendForm" class="card">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">전송</p>
+              <h2>푸시 보내기</h2>
+            </div>
+          </div>
+
+          <div class="segmented" role="radiogroup" aria-label="전송 대상 종류">
+            <label class="segment">
+              <input type="radio" name="targetType" value="token" checked />
+              <span>토큰</span>
+            </label>
+            <label class="segment">
+              <input type="radio" name="targetType" value="topic" />
+              <span>토픽</span>
+            </label>
+          </div>
+
+          <label class="field">
+            <span id="targetLabel">디바이스 토큰</span>
+            <input
+              id="target"
+              name="target"
+              type="text"
+              placeholder="FCM 디바이스 토큰을 붙여넣으세요"
+              autocomplete="off"
+              required
+            />
+          </label>
+
+          <label class="field">
+            <span>Notification 제목</span>
+            <input id="title" name="title" type="text" placeholder="Notification 제목" />
+          </label>
+
+          <label class="field">
+            <span>Notification 본문</span>
+            <textarea id="body" name="body" rows="4" placeholder="Notification 본문"></textarea>
+          </label>
+
+          <label class="field">
+            <span>이미지 URL</span>
+            <input id="imageUrl" name="imageUrl" type="url" placeholder="https://example.com/image.png" />
+          </label>
+
+          <div class="field">
+            <span>Data 페이로드</span>
+
+            <div class="segmented payload-mode" role="radiogroup" aria-label="데이터 입력 방식">
+              <label class="segment">
+                <input type="radio" name="dataMode" value="json" checked />
+                <span>JSON</span>
+              </label>
+              <label class="segment">
+                <input type="radio" name="dataMode" value="keyValue" />
+                <span>Key / Value</span>
+              </label>
+            </div>
+
+            <div id="jsonPayloadPanel" class="payload-panel">
+              <textarea id="dataPayload" name="dataPayload" rows="7" spellcheck="false">{
+  "screen": "주문목록",
+  "source": "로컬-테스터"
+}</textarea>
+              <small class="field-hint">JSON 형식으로 직접 입력합니다.</small>
+            </div>
+
+            <div id="keyValuePayloadPanel" class="payload-panel" hidden>
+              <div id="dataKeyValueRows" class="key-value-list"></div>
+              <div class="key-value-actions">
+                <button type="button" id="addDataRow" class="secondary-button compact-button">항목 추가</button>
+              </div>
+              <small class="field-hint">각 값은 문자열로 전송됩니다.</small>
+            </div>
+          </div>
+
+          <button type="submit" id="sendButton" class="primary-button">보내기</button>
+        </form>
+
+        <form id="topicForm" class="card">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">구독 관리</p>
+              <h2>토픽 구독</h2>
+            </div>
+          </div>
+
+          <label class="field">
+            <span>토픽 이름</span>
+            <input
+              id="topicName"
+              name="topicName"
+              type="text"
+              placeholder="예: launch-announcements"
+              required
+            />
+          </label>
+
+          <div class="field">
+            <span>디바이스 토큰 목록</span>
+            <div id="topicTokenRows" class="token-list"></div>
+            <div class="stack-actions">
+              <button type="button" id="addTopicToken" class="secondary-button compact-button">토큰 추가</button>
+            </div>
+          </div>
+
+          <div class="button-row">
+            <button type="button" class="secondary-button" data-topic-action="subscribe">
+              구독
+            </button>
+            <button type="button" class="ghost-button" data-topic-action="unsubscribe">
+              구독 해제
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="result-grid">
+        <section class="card result-card">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">응답</p>
+              <h2>결과</h2>
+            </div>
+
+            <div class="button-row slim-actions">
+              <button type="button" id="clearResult" class="ghost-button compact-button">지우기</button>
+              <button type="button" id="copyResult" class="secondary-button compact-button">복사</button>
+            </div>
+          </div>
+
+          <div id="resultMeta" class="result-meta">요청 결과가 여기에 표시됩니다.</div>
+          <pre id="resultOutput" class="result-output">{
+  "hint": "응답 JSON이 여기에 표시됩니다."
+}</pre>
+        </section>
+
+        <section class="card history-card">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">이력</p>
+              <h2>지난 결과</h2>
+            </div>
+
+            <div class="button-row slim-actions">
+              <button type="button" id="clearHistory" class="ghost-button compact-button">비우기</button>
+            </div>
+          </div>
+
+          <p id="historyEmpty" class="history-empty">아직 저장된 결과가 없습니다.</p>
+          <div id="historyList" class="history-list"></div>
+        </section>
+      </section>
+    </main>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
